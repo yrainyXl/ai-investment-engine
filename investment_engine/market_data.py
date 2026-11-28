@@ -260,10 +260,16 @@ class AKShareProvider:
         if asset_type == "stock":
             if adjustment == "continuous":
                 raise MarketDataError("continuous adjustment is only valid for futures")
-            frame = self.ak.stock_zh_a_hist(
+            stock_history = getattr(self.ak, "stock_zh_a_hist_em", None)
+            if stock_history is None:
+                stock_history = getattr(self.ak, "stock_zh_a_hist", None)
+            if not callable(stock_history):
+                raise MarketDataError("AKShare does not provide an Eastmoney A-share daily history function")
+            frame = stock_history(
                 symbol=symbol, period="daily", start_date=start.strftime("%Y%m%d"),
                 end_date=end.strftime("%Y%m%d"), adjust="" if adjustment == "none" else adjustment,
             )
+            # Both AKShare names use the same Eastmoney series and cache lineage.
             source, exchange, volume_unit = "akshare.eastmoney.stock_zh_a_hist", _exchange(symbol), "lots"
             mapper = lambda r: (r["日期"], r["开盘"], r["最高"], r["最低"], r["收盘"], r["成交量"], r.get("成交额"))
         elif asset_type == "etf":

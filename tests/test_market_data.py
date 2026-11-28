@@ -108,25 +108,41 @@ class FakeFrame:
         return self.rows
 
 
-def test_akshare_stock_adapter_normalizes_eastmoney_fields():
-    class FakeAK:
-        def stock_zh_a_hist(self, **kwargs):
-            assert kwargs["symbol"] == "601118"
-            assert kwargs["adjust"] == "qfq"
-            return FakeFrame([{
-                "日期": "2026-11-04", "开盘": 7.2, "最高": 7.4, "最低": 7.1,
-                "收盘": 7.3, "成交量": 1234, "成交额": 900000,
-            }])
+@pytest.mark.parametrize("method, adjustment, provider_adjust", [
+    ("stock_zh_a_hist", "qfq", "qfq"),
+    ("stock_zh_a_hist_em", "none", ""),
+])
+def test_akshare_stock_adapter_normalizes_eastmoney_fields(method, adjustment, provider_adjust):
+    def fetch_history(**kwargs):
+        assert kwargs == {
+            "symbol": "601118", "period": "daily", "start_date": "20261101",
+            "end_date": "20261105", "adjust": provider_adjust,
+        }
+        return FakeFrame([{
+            "日期": "2026-11-04", "开盘": 7.2, "最高": 7.4, "最低": 7.1,
+            "收盘": 7.3, "成交量": 1234, "成交额": 900000,
+        }])
+
     provider = AKShareProvider.__new__(AKShareProvider)
-    provider.ak = FakeAK()
+    provider.ak = type("FakeAK", (), {method: staticmethod(fetch_history)})()
     bars = provider.fetch(
         symbol="601118", asset_type="stock", start_date="20261101",
-        end_date="20261105", adjustment="qfq",
+        end_date="20261105", adjustment=adjustment,
     )
     assert len(bars) == 1
     assert bars[0].close == 7.3
+    assert bars[0].adjustment == adjustment
     assert bars[0].source == "akshare.eastmoney.stock_zh_a_hist"
     assert bars[0].volume_unit == "lots"
+
+
+def test_akshare_stock_adapter_reports_missing_eastmoney_history_function():
+    provider = AKShareProvider.__new__(AKShareProvider)
+    provider.ak = object()
+
+    with pytest.raises(MarketDataError, match="Eastmoney A-share daily history"):
+        provider.fetch(symbol="601118", asset_type="stock", start_date="20261101",
+                       end_date="20261105", adjustment="none")
 
 
 def test_akshare_futures_adapter_uses_continuous_contract_and_date_filter():

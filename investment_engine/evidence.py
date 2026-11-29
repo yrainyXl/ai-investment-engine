@@ -177,7 +177,7 @@ class EvidenceStore:
         ordered = sorted(merged.values(), key=lambda x: (x.get("effective_at") or "", x.get("observation_id") or ""))
         self._write(self.observations_path, ordered)
         return {"saved_count": len(observations), "total_count": len(ordered),
-                "storage_file": str(self.observations_path.relative_to(self.root))}
+                "storage_file": self.observations_path.relative_to(self.root).as_posix()}
 
     def list_observations(self, *, as_of: datetime | None = None,
                           series_id: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
@@ -219,7 +219,7 @@ class EvidenceStore:
         ordered = sorted(merged.values(), key=lambda x: (x.get("published_at") or "", x.get("document_id") or ""))
         self._write(self.documents_path, ordered)
         return {"saved_count": len(documents), "total_count": len(ordered),
-                "storage_file": str(self.documents_path.relative_to(self.root))}
+                "storage_file": self.documents_path.relative_to(self.root).as_posix()}
 
     def list_documents(self, *, symbol: str | None = None, as_of: datetime | None = None,
                        limit: int = 200) -> list[dict[str, Any]]:

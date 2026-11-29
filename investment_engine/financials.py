@@ -413,7 +413,7 @@ class FinancialFactStore:
         temporary.write_text(json.dumps(ordered, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         temporary.replace(self.path)
         return {"saved_count": len(facts), "total_count": len(ordered),
-                "storage_file": str(self.path.relative_to(self.root))}
+                "storage_file": self.path.relative_to(self.root).as_posix()}
 
     def list(self, *, symbol: str | None = None, period_label: str | None = None,
              as_of: datetime | None = None, limit: int = 500) -> list[dict[str, Any]]:

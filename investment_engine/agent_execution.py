@@ -131,6 +131,26 @@ def _public_context(context: Mapping[str, Any]) -> dict[str, Any]:
         projected[family] = [
             _public_record(record) for record in context.get(family, []) if isinstance(record, Mapping)
         ]
+    pair = context.get("etf_close_nav")
+    if context.get("asset_class") == "etf" and isinstance(pair, Mapping) and pair.get("status") == "calculated":
+        # Preserve only the calculation inputs, never free-form notes, NAV
+        # URLs or the calculated answer. Archived comparisons project twice.
+        fields = ("status", "symbol", "session_date", "unit", "close", "nav_per_share",
+                  "price_source_id", "price_source", "price_dataset_fingerprint",
+                  "price_observed_at", "price_retrieved_at")
+        public_pair = {key: pair[key] for key in fields if isinstance(pair.get(key), str)}
+        ids = pair.get("source_ids")
+        if isinstance(ids, list) and all(isinstance(item, str) for item in ids):
+            public_pair["source_ids"] = list(ids)
+        projected["etf_close_nav"] = public_pair
+        # Only carry a public instrument code through the evidence boundary.
+        # The store resolved explicit entity links before projecting the records.
+        for original, public in zip(
+            (item for item in context.get("industry_observations", []) if isinstance(item, Mapping)),
+            projected["industry_observations"],
+        ):
+            if original.get("subject") == context["entity_id"] or original.get("entity_link") == "explicit":
+                public["symbol"] = context["entity_id"]
     projected["missing_evidence"] = [
         {"evidence_type": gap["evidence_type"]}
         for gap in context.get("missing_evidence", [])

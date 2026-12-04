@@ -35,6 +35,7 @@ def test_paired_close_can_be_cited_with_nav_by_every_role():
     assert {fact["source_id"] for fact in result["verified_facts"]} == {PRICE_ID, NAV_ID}
     for request in client.requests:
         assert "paired NAV" in request.system_prompt
+        assert f'["{PRICE_ID}", "{NAV_ID}"]' in request.user_prompt
         assert "omit-this" not in request.user_prompt
         assert '"retrieved_at"' not in request.user_prompt
         assert '"reviewed_at"' not in request.user_prompt

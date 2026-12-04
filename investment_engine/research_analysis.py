@@ -14,6 +14,7 @@ from .decision_report import synthesize_decision_report
 from .e2e_pipeline import (
     HypothesisFactBinding, ResearchHypothesis, _as_of_datetime, _evaluate_bound_hypothesis,
 )
+from .etf_close_nav import pair_historical_etf_close_nav
 from .hypotheses import HypothesisDefinition
 from .market_data import Bar
 from .report_store import ReportStore
@@ -122,6 +123,10 @@ def analyze_research(
     entity_id = context["entity_id"]
     bars = inputs["bars"]
     valuation = inputs["valuation"]
+    if asset_class == "etf":
+        context["etf_close_nav"] = pair_historical_etf_close_nav(
+            symbol=entity_id, bars=bars, observations=context["industry_observations"], as_of=cutoff,
+        )
     # Keep the exact experiment input with the report for later reproduction.
     experiment_bars = []
     if experiment_windows is not None:
@@ -183,6 +188,7 @@ def analyze_research(
         "asset_class": asset_class, "as_of": cutoff.isoformat(),
         "context": context,
         "market_data": inputs.get("market_data"),
+        **({"etf_close_nav": context["etf_close_nav"]} if asset_class == "etf" else {}),
         "disclosures": inputs["disclosures"],
         "confirmed_facts": inputs["confirmed_facts"],
         "market_expectations": inputs["market_expectations"],

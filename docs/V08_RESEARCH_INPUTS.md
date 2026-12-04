@@ -12,6 +12,8 @@ investment-engine-market sync --symbol 510300 --asset-type etf --start-date 2025
 
 财务事实、公告及行业观察来自同一 `ENGINE_DATA_DIR/evidence`。行业观察和 ETF NAV 可通过受控离线流程写入 `EvidenceStore.save_observations`。发布、生效、取回及人工核对必须在研究时点前。使用已核对的观察时，在 `metadata.reviewed_at` 记录带时区的核对时间，保留来源、单位、标的关联和 `reviewed_by_human`、`unit_verified` 标记。市场预期须有来源并有独立证据类型。
 
+ETF 研究响应的 `etf_close_nav` 给出截至研究时点、能找到同日收盘价和净值的最近交易日。日期取净值的上海生效日，申赎清单可以次日发布。结果含交易日期、两项原值、来源和 `premium_to_nav`。该字段等于收盘价除以每份净值再减一，负值表示折价。例如 `-0.0038` 表示折价约 0.38%。当选中日期的净值待核对或存在冲突时，查看 `reasons`；当前交易日的估值状态另见 `valuation`。
+
 ## 受审核估值数据
 
 P/E 和 P/B 分别使用已有未复权收盘价与最新、同口径且已审核的每股指标。P/E 接受 `earnings_per_share`、`ttm` 和连续十二个月期间。P/B 接受 `book_value_per_share`、`point_in_time`，期间起止为同一天。两者均要求 `unit=CNY/share`、`value_scale=yuan_per_share`、`currency=CNY`、`statement_scope=consolidated`。ETF 折溢价使用收盘同日、已核对的基金单位净值观察，指标为 `nav_per_share` 或 `etf_nav`，单位为 `CNY/share` 或 `CNY/unit`。

@@ -52,7 +52,7 @@ from zoneinfo import ZoneInfo
 
 SCHEMA_VERSION = "1"
 RUNTIME_VERSION = "m5-agent-runtime-0.1"
-PROMPT_TEMPLATE_VERSION = "m5-prompt-2"
+PROMPT_TEMPLATE_VERSION = "m5-prompt-3"
 
 ROLE_ORDER: tuple[str, ...] = ("research", "challenger", "risk_review")
 ROLE_LABELS = {
@@ -899,9 +899,9 @@ def _build_prompts(
             }
 
     close = next((item for item in verified if item["kind"] == "market_close"), None)
-    schema = _output_schema(role)
+    citation = [close["source_id"], close["paired_nav_ids"][0]] if close else ["<source_id>"]
+    schema = _output_schema(role, citation)
     if close:
-        citation = [close["source_id"], close["paired_nav_ids"][0]]
         schema += ("\nFor every supporting or contradicting statement that cites the market close, "
                    "use this source_ids array on that same statement: " + json.dumps(citation))
     user = f"""TASK ROLE: {ROLE_LABELS[role]}
@@ -944,16 +944,16 @@ order, action, eligibility, review or risk-policy field. Return JSON only."""
     return system, user
 
 
-def _output_schema(role: str) -> str:
+def _output_schema(role: str, citation: list[str]) -> str:
     return json.dumps({
         "role": role,
         "verdict": "supportive | skeptical | mixed | insufficient_evidence",
         "summary": "concise research explanation, <= 2000 characters",
         "supporting": [
-            {"statement": "claim supported by evidence", "source_ids": ["<source_id>"]}
+            {"statement": "claim supported by evidence", "source_ids": citation}
         ],
         "contradicting": [
-            {"statement": "counter-evidence or falsifier", "source_ids": ["<source_id>"]}
+            {"statement": "counter-evidence or falsifier", "source_ids": citation}
         ],
         "key_gaps": ["concrete missing evidence or unresolved question"],
         "confidence": "optional number between 0 and 1; advisory only",
